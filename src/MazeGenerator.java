@@ -3,6 +3,9 @@ import java.util.Stack;
 import java.util.concurrent.ThreadLocalRandom;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyAdapter;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import javax.swing.JButton;
 
 public class MazeGenerator {
 
@@ -23,17 +26,33 @@ public class MazeGenerator {
     public static boolean isPlayable = false;
     public static boolean hasWon = false;
 
-    public static void startMaze() throws InterruptedException {
-        f = new Frame(rows, cols);
-        cells = new Cell[cols][rows];
-        stack = new Stack<Cell>();
-        generationComplete = false;
+    // Buttons for game over screen
+    public static JButton restartButton;
+    public static JButton resetButton;
 
+    public static void startMaze() throws InterruptedException {
+        initializeFrame();
+        initializeCells();
+        generateMaze();
+        startGameplay();
+    }
+
+    private static void initializeFrame() {
+        f = new Frame(rows, cols);
+    }
+
+    private static void initializeCells() {
+        cells = new Cell[cols][rows];
         for (int i = 0; i < cols; i++) {
             for (int j = 0; j < rows; j++) {
                 cells[i][j] = new Cell(i, j);
             }
         }
+    }
+
+    private static void generateMaze() throws InterruptedException {
+        stack = new Stack<Cell>();
+        generationComplete = false;
 
         current = cells[0][0];
         current.visited = true;
@@ -57,14 +76,37 @@ public class MazeGenerator {
 
         current = new Cell(-1, -1);
         f.graphics.repaint();
+    }
 
-        // Begin gameplay mode, start mouse in top-left facing right
+    private static void startGameplay() {
         isPlayable = true;
         mousePosition = cells[0][0];
         currentDirection = "right";
+        hasWon = false;
 
-        // Attach KeyListener to the frame for user controls
-        f.addKeyListener(new KeyAdapter() {
+        f.addKeyListener(createKeyListener());
+        f.setFocusable(true);
+        f.requestFocusInWindow();
+    }
+
+    public static void resetGameplay() {
+        isPlayable = true;
+        mousePosition = cells[0][0];
+        currentDirection = "right";
+        hasWon = false;
+        f.graphics.repaint();
+        f.setFocusable(true);
+        f.requestFocusInWindow();
+    }
+
+    public static void resetMaze() throws InterruptedException {
+        initializeCells();
+        generateMaze();
+        resetGameplay();
+    }
+
+    private static KeyAdapter createKeyListener() {
+        return new KeyAdapter() {
             @Override
             public void keyPressed(KeyEvent e) {
                 if (!isPlayable || hasWon) return;
@@ -92,20 +134,17 @@ public class MazeGenerator {
                     }
                 }
 
-                // Update position if valid move
                 if (newX != mousePosition.x || newY != mousePosition.y) {
                     mousePosition = cells[newX][newY];
                     
-                    // Check for win condition
                     if (mousePosition.x == cols - 1 && mousePosition.y == rows - 1) {
                         hasWon = true;
+                        f.graphics.addGameOverButtons();
                     }
                 }
                 f.graphics.repaint();
             }
-        });
-        f.setFocusable(true); // Ensure frame can receive key events
-        f.requestFocusInWindow();
+        };
     }
 
     private static void removeWalls(Cell c, Cell n) {

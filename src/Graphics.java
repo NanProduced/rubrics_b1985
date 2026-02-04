@@ -5,20 +5,73 @@ import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
 
 public class Graphics extends JPanel {
 
     int gridSize;
     private BufferedImage mouseImage;
+    private boolean buttonsAdded = false;
 
     public Graphics(){
         gridSize = MazeGenerator.gridSize;
+        setLayout(null);
         try {
             mouseImage = ImageIO.read(new File("src/assets/mouse.jpg"));
         } catch (IOException e) {
             e.printStackTrace();
             mouseImage = null;
         }
+    }
+
+    public void addGameOverButtons() {
+        if (buttonsAdded) return;
+        
+        int buttonWidth = 150;
+        int buttonHeight = 40;
+        int panelWidth = getWidth();
+        int panelHeight = getHeight();
+        
+        MazeGenerator.restartButton = new JButton("Restart");
+        MazeGenerator.restartButton.setBounds((panelWidth - buttonWidth) / 2 - buttonWidth / 2 - 10, panelHeight / 2 + 30, buttonWidth, buttonHeight);
+        MazeGenerator.restartButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                removeGameOverButtons();
+                MazeGenerator.resetGameplay();
+            }
+        });
+        
+        MazeGenerator.resetButton = new JButton("New Maze");
+        MazeGenerator.resetButton.setBounds((panelWidth - buttonWidth) / 2 + buttonWidth / 2 + 10, panelHeight / 2 + 30, buttonWidth, buttonHeight);
+        MazeGenerator.resetButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                removeGameOverButtons();
+                try {
+                    MazeGenerator.resetMaze();
+                } catch (InterruptedException ex) {
+                    ex.printStackTrace();
+                }
+            }
+        });
+        
+        add(MazeGenerator.restartButton);
+        add(MazeGenerator.resetButton);
+        buttonsAdded = true;
+        revalidate();
+        repaint();
+    }
+
+    public void removeGameOverButtons() {
+        if (!buttonsAdded) return;
+        
+        remove(MazeGenerator.restartButton);
+        remove(MazeGenerator.resetButton);
+        buttonsAdded = false;
+        revalidate();
+        repaint();
     }
 
     public void paintMazeLabels(java.awt.Graphics g){
@@ -80,11 +133,10 @@ public class Graphics extends JPanel {
             g.fillRect(MazeGenerator.current.x * gridSize, MazeGenerator.current.y * gridSize, gridSize, gridSize);
         } else if (MazeGenerator.isPlayable && MazeGenerator.mousePosition != null && mouseImage != null && !MazeGenerator.hasWon) {
             // Draw mouse image at mousePosition with scaling and direction-based transformation
-            int mouseSize = (int) (gridSize * 0.8); // Scale to 80% of cell for padding
+            int mouseSize = (int) (gridSize * 0.8);
             int offsetX = MazeGenerator.mousePosition.x * gridSize + (gridSize - mouseSize) / 2;
             int offsetY = MazeGenerator.mousePosition.y * gridSize + (gridSize - mouseSize) / 2;
 
-            // Apply transformation to show mouse direction
             AffineTransform transform = new AffineTransform();
             transform.translate(offsetX, offsetY);
             double scaleWidth = (double) mouseSize / mouseImage.getWidth();
@@ -92,7 +144,6 @@ public class Graphics extends JPanel {
             if (MazeGenerator.currentDirection == "left"){
                 transform.scale(scaleWidth, scaleHeight);
             } else {
-                // Flip horizontally/mirror for right-facing
                 transform.scale(-scaleWidth, scaleHeight);
                 transform.translate(-mouseImage.getWidth(), 0);
             }
@@ -107,6 +158,17 @@ public class Graphics extends JPanel {
             FontMetrics fm = g.getFontMetrics();
             int messageWidth = fm.stringWidth(winMessage);
             g.drawString(winMessage, (getWidth() - messageWidth) / 2, getHeight() / 2);
+            
+            if (!buttonsAdded) {
+                addGameOverButtons();
+            }
+            MazeGenerator.restartButton.setVisible(true);
+            MazeGenerator.resetButton.setVisible(true);
+        } else {
+            if (buttonsAdded) {
+                MazeGenerator.restartButton.setVisible(false);
+                MazeGenerator.resetButton.setVisible(false);
+            }
         }
     }
 }
