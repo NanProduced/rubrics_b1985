@@ -1,0 +1,7 @@
+.git
+.gitignore
+*.class
+*.jar
+build_docker.sh
+run_docker.sh
+.dockerignore
