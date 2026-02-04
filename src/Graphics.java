@@ -10,9 +10,13 @@ public class Graphics extends JPanel {
 
     int gridSize;
     private BufferedImage mouseImage;
+    public Rectangle restartButton;
+    public Rectangle resetButton;
 
     public Graphics(){
         gridSize = MazeGenerator.gridSize;
+        restartButton = new Rectangle();
+        resetButton = new Rectangle();
         try {
             mouseImage = ImageIO.read(new File("src/assets/mouse.jpg"));
         } catch (IOException e) {
@@ -106,7 +110,37 @@ public class Graphics extends JPanel {
             String winMessage = "YOU WIN!";
             FontMetrics fm = g.getFontMetrics();
             int messageWidth = fm.stringWidth(winMessage);
-            g.drawString(winMessage, (getWidth() - messageWidth) / 2, getHeight() / 2);
+            g.drawString(winMessage, (getWidth() - messageWidth) / 2, getHeight() / 2 - 60);
+            
+            g.setFont(new Font("Arial", Font.BOLD, 20));
+            String instruction = "Play again?";
+            int instructionWidth = fm.stringWidth(instruction);
+            g.setColor(Color.white);
+            g.drawString(instruction, (getWidth() - instructionWidth) / 2, getHeight() / 2);
+            
+            int buttonWidth = 140;
+            int buttonHeight = 40;
+            int buttonY = getHeight() / 2 + 30;
+            int restartX = getWidth() / 2 - buttonWidth - 10;
+            int resetX = getWidth() / 2 + 10;
+            
+            restartButton.setBounds(restartX, buttonY, buttonWidth, buttonHeight);
+            resetButton.setBounds(resetX, buttonY, buttonWidth, buttonHeight);
+            
+            g.setColor(new Color(70, 130, 180));
+            g.fillRect(restartButton.x, restartButton.y, restartButton.width, restartButton.height);
+            g.setColor(Color.white);
+            g.setFont(new Font("Arial", Font.BOLD, 16));
+            String restartText = "Restart";
+            int restartTextWidth = g.getFontMetrics().stringWidth(restartText);
+            g.drawString(restartText, restartButton.x + (buttonWidth - restartTextWidth) / 2, restartButton.y + 27);
+            
+            g.setColor(new Color(70, 130, 180));
+            g.fillRect(resetButton.x, resetButton.y, resetButton.width, resetButton.height);
+            g.setColor(Color.white);
+            String resetText = "Reset";
+            int resetTextWidth = g.getFontMetrics().stringWidth(resetText);
+            g.drawString(resetText, resetButton.x + (buttonWidth - resetTextWidth) / 2, resetButton.y + 27);
         }
     }
 }

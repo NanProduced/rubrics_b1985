@@ -3,6 +3,8 @@ import java.util.Stack;
 import java.util.concurrent.ThreadLocalRandom;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyAdapter;
+import java.awt.event.MouseEvent;
+import java.awt.event.MouseAdapter;
 
 public class MazeGenerator {
 
@@ -11,6 +13,7 @@ public class MazeGenerator {
     // Maze Generation variables
     public static int gridSize = 100;
     public static Cell[][] cells;
+    public static Cell[][] savedCells;
     public static Stack<Cell> stack;
     public static boolean generationComplete;
     public static int rows;
@@ -24,6 +27,12 @@ public class MazeGenerator {
     public static boolean hasWon = false;
 
     public static void startMaze() throws InterruptedException {
+        initializeMaze();
+        generateMaze();
+        setupGameplay();
+    }
+
+    private static void initializeMaze() {
         f = new Frame(rows, cols);
         cells = new Cell[cols][rows];
         stack = new Stack<Cell>();
@@ -34,7 +43,9 @@ public class MazeGenerator {
                 cells[i][j] = new Cell(i, j);
             }
         }
+    }
 
+    private static void generateMaze() throws InterruptedException {
         current = cells[0][0];
         current.visited = true;
         stack.push(current);
@@ -56,14 +67,15 @@ public class MazeGenerator {
         }
 
         current = new Cell(-1, -1);
+        savedCells = copyCells(cells);
         f.graphics.repaint();
+    }
 
-        // Begin gameplay mode, start mouse in top-left facing right
+    private static void setupGameplay() {
         isPlayable = true;
         mousePosition = cells[0][0];
         currentDirection = "right";
 
-        // Attach KeyListener to the frame for user controls
         f.addKeyListener(new KeyAdapter() {
             @Override
             public void keyPressed(KeyEvent e) {
@@ -92,20 +104,75 @@ public class MazeGenerator {
                     }
                 }
 
-                // Update position if valid move
                 if (newX != mousePosition.x || newY != mousePosition.y) {
                     mousePosition = cells[newX][newY];
                     
-                    // Check for win condition
                     if (mousePosition.x == cols - 1 && mousePosition.y == rows - 1) {
                         hasWon = true;
+                        f.graphics.repaint();
                     }
                 }
                 f.graphics.repaint();
             }
         });
-        f.setFocusable(true); // Ensure frame can receive key events
+
+        f.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                if (hasWon && f.graphics.restartButton.contains(e.getPoint())) {
+                    restartMaze();
+                } else if (hasWon && f.graphics.resetButton.contains(e.getPoint())) {
+                    resetMaze();
+                }
+            }
+        });
+
+        f.setFocusable(true);
         f.requestFocusInWindow();
+    }
+
+    public static void restartMaze() {
+        isPlayable = false;
+        hasWon = false;
+        
+        cells = copyCells(savedCells);
+        
+        mousePosition = cells[0][0];
+        currentDirection = "right";
+        isPlayable = true;
+        
+        f.graphics.repaint();
+        f.requestFocusInWindow();
+    }
+
+    public static void resetMaze() {
+        isPlayable = false;
+        hasWon = false;
+        
+        try {
+            initializeMaze();
+            generateMaze();
+            setupGameplay();
+        } catch (InterruptedException ex) {
+            ex.printStackTrace();
+        }
+    }
+
+    private static Cell[][] copyCells(Cell[][] original) {
+        Cell[][] copy = new Cell[cols][rows];
+        for (int i = 0; i < cols; i++) {
+            for (int j = 0; j < rows; j++) {
+                Cell originalCell = original[i][j];
+                Cell newCell = new Cell(originalCell.x, originalCell.y);
+                newCell.left = originalCell.left;
+                newCell.right = originalCell.right;
+                newCell.up = originalCell.up;
+                newCell.down = originalCell.down;
+                newCell.visited = originalCell.visited;
+                copy[i][j] = newCell;
+            }
+        }
+        return copy;
     }
 
     private static void removeWalls(Cell c, Cell n) {
