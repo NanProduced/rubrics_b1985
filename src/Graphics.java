@@ -10,6 +10,8 @@ public class Graphics extends JPanel {
 
     int gridSize;
     private BufferedImage mouseImage;
+    private JButton restartButton;
+    private JButton resetButton;
 
     public Graphics(){
         gridSize = MazeGenerator.gridSize;
@@ -19,15 +21,57 @@ public class Graphics extends JPanel {
             e.printStackTrace();
             mouseImage = null;
         }
+        setLayout(null);
+        createButtons();
+    }
+
+    private void createButtons() {
+        restartButton = new JButton("Restart (Same Maze)");
+        restartButton.setFont(new Font("Arial", Font.BOLD, 14));
+        restartButton.addActionListener(e -> {
+            hideButtons();
+            MazeGenerator.restartMaze();
+        });
+        add(restartButton);
+
+        resetButton = new JButton("Reset (New Maze)");
+        resetButton.setFont(new Font("Arial", Font.BOLD, 14));
+        resetButton.addActionListener(e -> {
+            hideButtons();
+            try {
+                MazeGenerator.resetMaze();
+            } catch (InterruptedException ex) {
+                ex.printStackTrace();
+            }
+        });
+        add(resetButton);
+    }
+
+    private void hideButtons() {
+        restartButton.setVisible(false);
+        resetButton.setVisible(false);
+    }
+
+    public void showButtons() {
+        int buttonWidth = 180;
+        int buttonHeight = 40;
+        int spacing = 20;
+        int totalWidth = buttonWidth * 2 + spacing;
+        int startX = (getWidth() - totalWidth) / 2;
+        int buttonY = getHeight() / 2 + 40;
+
+        restartButton.setBounds(startX, buttonY, buttonWidth, buttonHeight);
+        resetButton.setBounds(startX + buttonWidth + spacing, buttonY, buttonWidth, buttonHeight);
+
+        restartButton.setVisible(true);
+        resetButton.setVisible(true);
     }
 
     public void paintMazeLabels(java.awt.Graphics g){
-        // Draw Start label at the beginning of the maze
         g.setColor(Color.black);
         g.setFont(new Font("Arial", Font.BOLD, gridSize/5));
         g.drawString("START", gridSize/5, gridSize/3);
         
-        // Draw cheese at bottom-right corner
         if (MazeGenerator.cells != null && MazeGenerator.cells.length > 0 && MazeGenerator.cells[0].length > 0) {
             int endX = MazeGenerator.cols - 1;
             int endY = MazeGenerator.rows - 1;
@@ -58,7 +102,6 @@ public class Graphics extends JPanel {
 
         paintMazeLabels(g);
 
-        // Paint all cells in MazeGenerator.cells
         for (int i = 0; i < MazeGenerator.cols; i++) {
             for (int j = 0; j < MazeGenerator.rows; j++) {
                 Cell c = MazeGenerator.cells[i][j];
@@ -79,12 +122,10 @@ public class Graphics extends JPanel {
             g.setColor(Color.red);
             g.fillRect(MazeGenerator.current.x * gridSize, MazeGenerator.current.y * gridSize, gridSize, gridSize);
         } else if (MazeGenerator.isPlayable && MazeGenerator.mousePosition != null && mouseImage != null && !MazeGenerator.hasWon) {
-            // Draw mouse image at mousePosition with scaling and direction-based transformation
-            int mouseSize = (int) (gridSize * 0.8); // Scale to 80% of cell for padding
+            int mouseSize = (int) (gridSize * 0.8);
             int offsetX = MazeGenerator.mousePosition.x * gridSize + (gridSize - mouseSize) / 2;
             int offsetY = MazeGenerator.mousePosition.y * gridSize + (gridSize - mouseSize) / 2;
 
-            // Apply transformation to show mouse direction
             AffineTransform transform = new AffineTransform();
             transform.translate(offsetX, offsetY);
             double scaleWidth = (double) mouseSize / mouseImage.getWidth();
@@ -92,7 +133,6 @@ public class Graphics extends JPanel {
             if (MazeGenerator.currentDirection == "left"){
                 transform.scale(scaleWidth, scaleHeight);
             } else {
-                // Flip horizontally/mirror for right-facing
                 transform.scale(-scaleWidth, scaleHeight);
                 transform.translate(-mouseImage.getWidth(), 0);
             }
@@ -107,6 +147,8 @@ public class Graphics extends JPanel {
             FontMetrics fm = g.getFontMetrics();
             int messageWidth = fm.stringWidth(winMessage);
             g.drawString(winMessage, (getWidth() - messageWidth) / 2, getHeight() / 2);
+
+            showButtons();
         }
     }
 }
